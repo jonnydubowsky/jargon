@@ -103,6 +103,14 @@ class Insight
       contract_front_matter(saved_path ? read_existing(saved_path) : {})
     end
 
+    # Where the note sits in the vault, or nil when it has not been saved.
+    def saved_path
+      return if @vault_path.blank?
+
+      path = destination
+      path if File.exist?(path)
+    end
+
     def to_markdown(existing: {})
       fm = contract_front_matter(existing)
       body = [body_markdown, evidence_section].compact_blank.join("\n\n")
@@ -149,13 +157,6 @@ class Insight
       return {} unless match
 
       YAML.safe_load(match[1], permitted_classes: [Date, Time], aliases: false) || {}
-    end
-
-    def saved_path
-      return if @vault_path.blank?
-
-      path = destination
-      path if File.exist?(path)
     end
 
     def contract_front_matter(existing)

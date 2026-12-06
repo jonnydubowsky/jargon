@@ -51,6 +51,20 @@ RSpec.describe Insight::GitCommit do
     end
   end
 
+  it "commits the Turtle file together with its note" do
+    Dir.mktmpdir do |dir|
+      init_repo(dir)
+      Insight::VaultNote.new(insight, vault_path: dir).save
+      Insight::TurtleFile.new(insight, vault_path: dir).save
+
+      result = described_class.new(insight, vault_path: dir).save
+
+      expect(result).to be_committed
+      committed = `git -C #{dir} show --name-only --format= HEAD`.split("\n")
+      expect(committed).to contain_exactly("Insights/#{insight.slug}.md", "Insights/#{insight.slug}.ttl")
+    end
+  end
+
   it "does not commit twice when the note content is unchanged" do
     Dir.mktmpdir do |dir|
       init_repo(dir)

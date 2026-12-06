@@ -93,6 +93,7 @@ class Insight < ApplicationRecord
   # has returned, and it can neither block nor fail a save.
   def score_writing(commit: false)
     VaultNote.new(self).record_writing_score.tap do
+      TurtleFile.new(self).refresh
       GitCommit.new(self, verb: "score").save if commit
     end
   end

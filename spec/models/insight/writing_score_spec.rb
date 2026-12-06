@@ -92,6 +92,35 @@ RSpec.describe Insight do
       end
     end
 
+    it "refreshes the Turtle file so it carries the recorded score" do
+      allow(JevWritingScorer).to receive(:call).and_return(62.5)
+
+      Dir.mktmpdir do |dir|
+        allow(Insight::VaultNote).to receive(:vault_path).and_return(dir)
+        allow(ScoreWritingJob).to receive(:perform_later)
+        insight.save_to_account(only: %i[vault turtle])
+
+        insight.score_writing
+
+        turtle = File.read(File.join(dir, "Insights", "#{insight.slug}.ttl"))
+        expect(turtle).to include(%(shuriq:writingScore "62.5"^^xsd:decimal))
+      end
+    end
+
+    it "does not create a Turtle file the save did not ask for" do
+      allow(JevWritingScorer).to receive(:call).and_return(62.5)
+
+      Dir.mktmpdir do |dir|
+        allow(Insight::VaultNote).to receive(:vault_path).and_return(dir)
+        allow(ScoreWritingJob).to receive(:perform_later)
+        insight.save_to_account(only: [:vault])
+
+        insight.score_writing
+
+        expect(Dir.glob(File.join(dir, "**", "*.ttl"))).to be_empty
+      end
+    end
+
     it "leaves the repository alone when the save was not committed" do
       allow(JevWritingScorer).to receive(:call).and_return(62.5)
 

@@ -50,6 +50,21 @@ RSpec.describe InsightsController do
     end
   end
 
+  describe "copy markdown control" do
+    render_views
+
+    it "offers the note's markdown to copy, apart from the Save form" do
+      insight = create(:insight, title: "Key Insight")
+
+      get :show, params: { id: insight.slug }
+
+      copy = Nokogiri::HTML(response.body).at_css("[data-controller='clipboard']")
+      expect(copy.text).to include("Copy markdown")
+      expect(copy["data-clipboard-text-value"]).to include("type: insight", "The main takeaway from the article.")
+      expect(copy.ancestors("form")).to be_empty
+    end
+  end
+
   describe "GET #show" do
     it "loads insight page without N+1 queries" do
       article = create(:article)

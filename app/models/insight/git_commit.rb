@@ -49,12 +49,11 @@ class Insight
       note = note_path
       return skipped("Git skipped (vault note not written yet).") unless File.exist?(note)
 
-      # realpath both sides: macOS temp vaults sit under /var -> /private/var,
-      # and git reports the physical path.
-      relative = Pathname.new(File.realpath(note)).relative_path_from(Pathname.new(File.realpath(root))).to_s
-      return Result.new(status: :unchanged, path: relative, commit_sha: nil, detail: "Git unchanged (#{relative}).") unless changed?(root, relative)
+      # The Turtle file, when a save wrote one, is committed with its note.
+      paths = [note, TurtleFile.path_for(note)].select { |path| File.exist?(path) }.map { |path| relative_to(root, path) }
+      return Result.new(status: :unchanged, path: paths.first, commit_sha: nil, detail: "Git unchanged (#{paths.first}).") unless changed?(root, paths)
 
-      stage_and_commit(root, relative)
+      stage_and_commit(root, paths)
     rescue SystemCallError, ArgumentError => e
       Rails.logger.error("Insight::GitCommit failed for #{@insight.nanoid}: #{e.class}: #{e.message}")
       self.class.error_result("Git save failed.")
@@ -70,23 +69,29 @@ class Insight
       File.expand_path(File.join(*[@folder.presence, "#{@insight.to_param}.md"].compact), File.expand_path(@vault_path))
     end
 
-    def changed?(root, relative)
-      out, status = Open3.capture2e("git", "-C", root, "status", "--porcelain", "--", relative)
+    # realpath both sides: macOS temp vaults sit under /var -> /private/var,
+    # and git reports the physical path.
+    def relative_to(root, path)
+      Pathname.new(File.realpath(path)).relative_path_from(Pathname.new(File.realpath(root))).to_s
+    end
+
+    def changed?(root, paths)
+      out, status = Open3.capture2e("git", "-C", root, "status", "--porcelain", "--", *paths)
       status.success? && out.strip.present?
     end
 
-    def stage_and_commit(root, relative)
-      add_out, add_status = Open3.capture2e("git", "-C", root, "add", "--", relative)
+    def stage_and_commit(root, paths)
+      add_out, add_status = Open3.capture2e("git", "-C", root, "add", "--", *paths)
       return command_failed("add", add_out) unless add_status.success?
 
       message = "#{@verb}(insight): #{@insight.title.to_s.squish.truncate(72)}"
-      commit_out, commit_status = Open3.capture2e("git", "-C", root, "commit", "-m", message, "--", relative)
+      commit_out, commit_status = Open3.capture2e("git", "-C", root, "commit", "-m", message, "--", *paths)
       return command_failed("commit", commit_out) unless commit_status.success?
 
       sha, = Open3.capture2e("git", "-C", root, "rev-parse", "--short", "HEAD")
 
-      Result.new(status: :committed, path: relative, commit_sha: sha.strip.presence,
-                 detail: "Committed #{relative} (#{sha.strip}).")
+      Result.new(status: :committed, path: paths.first, commit_sha: sha.strip.presence,
+                 detail: "Committed #{paths.join(' and ')} (#{sha.strip}).")
     end
 
     def command_failed(command, output)

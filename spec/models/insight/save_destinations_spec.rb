@@ -13,6 +13,7 @@ RSpec.describe Insight::SaveDestinations do
     allow(Insight::VaultNote).to receive(:configured?).and_return(vault)
     allow(Insight::InfranodusNote).to receive(:configured?).and_return(infranodus)
     allow(Insight::GitCommit).to receive(:configured?).and_return(git)
+    allow(Insight::TurtleFile).to receive(:configured?).and_return(false)
   end
 
   describe ".run" do

@@ -60,11 +60,23 @@ other systems added (a writing score, relations) travel with it. The URL may car
 reports and logs name the receiving host only. A rejected or unreachable webhook reports
 `:error` without affecting the other destinations.
 
-### 5. More destinations (extension point)
+### 5. Turtle
 
-The registry is the point. Not built yet: clipboard copy of the markdown, Turtle/RDF export of
-the projection below, and email. Each is additive: a new class plus a config line, no changes to
-existing destinations.
+Writes `{slug}.ttl` beside `{slug}.md`: the note's front matter as RDF, described under RDF-star /
+SHACL integration below. It is on whenever the vault is configured. Git commits the pair
+together, and a writing score recorded later refreshes the file so it never lags the note.
+
+### 6. Copy markdown
+
+A control beside Save copies the note's markdown to the clipboard of the browser in use. It is
+deliberately not a save destination: every destination fires on each save by default, and a
+clipboard overwritten on every save would be a surprise.
+
+### 7. More destinations (extension point)
+
+The registry is the point: a destination is a new class plus a config line, with no changes to
+the existing ones. Email is not built; the app has no mail delivery set up, and it waits for an
+account to send from.
 
 ## Front matter contract (`type: insight`)
 
@@ -123,16 +135,24 @@ named by `JEV_WRITING_SCORER_COMMAND`, pipes it the insight's own text as markdo
 
 ## RDF-star / SHACL integration
 
-- **Projection.** The front matter projects to triples: the note is a subject keyed by `id`;
-  scalar keys become literal predicates; `dkr_relations` become **RDF-star quoted triples** with
-  `code` as the predicate and `note`/`evidence_label` as annotations on the edge. This is what
-  lets the OKF export consume saved insights without a special case.
+- **Projection.** The front matter projects to triples. The insight is
+  `https://totem.shur.ai/insights/{id}`, typed `shuriq:Insight`, in the existing `shuriq:`
+  vocabulary (`https://shuriq.com/ns/`). Scalar keys become literal predicates and empty keys are
+  left out. `dkr_relations` become triples with the relation `code` as predicate, each annotated
+  through an **RDF-star quoted triple** with its `note` and the note's `evidence_label`. This is
+  what lets the OKF export consume saved insights without a special case.
+- **Unconfirmed against the ShurIQ ontology:** predicate names are the front-matter keys in
+  lowerCamelCase (`shuriq:evidenceLabel`), singular for list keys (`shuriq:tag`); and a relation's
+  target is `https://totem.shur.ai/concepts/{slug of the linked note}`.
+- **Closed relation vocabulary.** A relation whose code is not one of the ten is dropped from the
+  export; no predicate is ever minted from a code.
 - **Internal-only keys.** The `dkr_*` family is internal-only; the OKF export projection must
   provably drop it (existing vault rule, restated here because this spec writes `dkr_*` keys).
-- **Validation.** A SHACL shape `InsightShape` validates saved notes: required properties
-  present, datatypes correct, `evidence_label` and `sbpi_dimensions` within their enumerations.
-  The shape ships with the implementation (Turtle file alongside the destination code) so the
-  vault's shape-checking flow can pick it up.
+- **Validation.** The SHACL shape `shuriq:InsightShape` (`app/models/insight/insight_shape.ttl`)
+  validates an exported insight: required properties present, datatypes correct, `status`,
+  `style_guide`, `evidence_label` and `sbpi_dimensions` within their enumerations, the writing
+  score within 0–100, and score and source set together. The app ships the shape and does not
+  run it; the vault's shape-checking flow can pick it up.
 
 ## Behavior
 

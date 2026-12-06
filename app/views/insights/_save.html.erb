@@ -16,4 +16,11 @@
     <% end %>
     <%= form.submit "Save", class: "text-link cursor-pointer bg-transparent border-0 p-0 text-sm" %>
   <% end %>
+
+  <%= tag.button type: "button",
+                 class: "text-link cursor-pointer bg-transparent border-0 p-0 text-sm",
+                 data: { controller: "clipboard", action: "clipboard#copy",
+                         clipboard_text_value: Insight::VaultNote.new(insight).markdown } do %>
+    <span data-clipboard-target="label">Copy markdown</span>
+  <% end %>
 </div>
