@@ -195,7 +195,7 @@ class NegativeSpaceQuery
   # "what hasn't this session looked at". A topic, when given, narrows within
   # the trail by embedding similarity; either way the corpus is capped at @limit.
   def trail_scoped_items
-    scope = Insight.complete.where(id: trail_insight_ids)
+    scope = @trail.insights
 
     if @topic
       embedding = LLM.embed(@topic).vectors
@@ -203,18 +203,6 @@ class NegativeSpaceQuery
     else
       scope.order(created_at: :desc).limit(@limit).to_a
     end
-  end
-
-  # Rolled-up insight ids for every article opened on the trail, in three
-  # queries total (articles + their children, root insights, child parents).
-  def trail_insight_ids
-    articles = @trail.trail_steps.opened.includes(:subject).filter_map(&:subject).grep(Article)
-    article_ids = articles.map(&:id) + Article.where(parent_id: articles.map(&:id)).pluck(:id)
-
-    root_ids = Insight.complete.roots.where(article_id: article_ids).pluck(:id)
-    parent_ids = Insight.complete.children.where(article_id: article_ids).pluck(:parent_id)
-
-    (root_ids + parent_ids).uniq
   end
 
   def topic_scoped_items

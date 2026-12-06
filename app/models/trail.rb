@@ -5,6 +5,12 @@
 # trails). Pages and insights land in the global library as usual; the trail is
 # the temporal layer on top.
 class Trail < ApplicationRecord
+  SaveSummary = Data.define(:total, :saved, :failed) do
+    def notice
+      failed.zero? ? "Saved #{saved} of #{total} insights." : "Saved #{saved} of #{total} insights; #{failed} had a failing destination."
+    end
+  end
+
   has_many :trail_steps, -> { order(:position) }, dependent: :destroy, inverse_of: :trail
 
   def display_name
@@ -31,6 +37,35 @@ class Trail < ApplicationRecord
 
   def latest_step
     trail_steps.last
+  end
+
+  # The complete insights of every article opened on the trail. An insight
+  # that was merged into a parent is represented by that parent.
+  def insights
+    articles = trail_steps.opened.includes(:subject).filter_map(&:subject).grep(Article)
+    article_ids = articles.map(&:id) + Article.where(parent_id: articles.map(&:id)).pluck(:id)
+
+    root_ids = Insight.complete.roots.where(article_id: article_ids).pluck(:id)
+    parent_ids = Insight.complete.children.where(article_id: article_ids).pluck(:parent_id)
+
+    Insight.complete.where(id: (root_ids + parent_ids).uniq)
+  end
+
+  # Saves every insight on the trail through the destination registry
+  # (docs/INSIGHT_SAVE_SPEC.md, "Bulk save"). Insights are saved and scored
+  # one at a time, so only one writing-checker run is ever in flight.
+  def save_insights(only: nil, skip: nil)
+    results = insights.order(:created_at).map { |insight| insight.save_to_account(only:, skip:, score: :now) }
+
+    SaveSummary.new(
+      total: results.size,
+      saved: results.count { |result| !result.error? && !result.unconfigured? },
+      failed: results.count(&:error?)
+    )
+  end
+
+  def save_insights_later(only: nil, skip: nil)
+    SaveTrailInsightsJob.perform_later(self, only: only&.map(&:to_s), skip: skip&.map(&:to_s))
   end
 
   def latest_opened_article

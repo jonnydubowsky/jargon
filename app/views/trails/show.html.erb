@@ -21,6 +21,15 @@
           class: "inline-block mt-3 px-4 py-2 surface-alt border border-default rounded-lg text-sm text-body hover:border-strong transition-colors" do %>
         Find this trail's blind spots →
       <% end %>
+      <%= button_to "Save this trail's insights", save_trail_path(@trail),
+          form_class: "inline-block",
+          class: "mt-3 px-4 py-2 surface-alt border border-default rounded-lg text-sm text-body hover:border-strong transition-colors cursor-pointer" %>
+    <% end %>
+
+    <% if flash[:notice].present? %>
+      <p class="text-sm text-muted mt-3"><%= flash[:notice] %></p>
+    <% elsif flash[:alert].present? %>
+      <p class="text-sm text-red-600 dark:text-red-400 mt-3"><%= flash[:alert] %></p>
     <% end %>
   </div>
 

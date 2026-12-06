@@ -19,4 +19,18 @@ class TrailsController < ApplicationController
     trail.update!(name: params[:trail][:name].presence)
     redirect_to trail
   end
+
+  def save
+    trail = Trail.find(params[:id])
+    count = trail.insights.count
+
+    if count.zero?
+      redirect_to trail, alert: "This trail has no insights to save yet."
+    elsif Insight::SaveDestinations.configured.empty?
+      redirect_to trail, alert: "Set JARGON_VAULT_PATH to save markdown notes, or INFRANODUS_API_KEY to export to InfraNodus."
+    else
+      trail.save_insights_later
+      redirect_to trail, notice: "Saving #{helpers.pluralize(count, 'insight')} from this trail in the background."
+    end
+  end
 end

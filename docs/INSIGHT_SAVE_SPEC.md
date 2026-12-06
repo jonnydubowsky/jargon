@@ -168,10 +168,26 @@ named by `JEV_WRITING_SCORER_COMMAND`, pipes it the insight's own text as markdo
   aggregate result names what failed.
 - **Nothing configured** → a single guidance message naming the env vars, no writes.
 
+## Bulk save
+
+A trail saves all of its insights in one run: `Trail#save_insights`, from the "Save this trail's
+insights" button on the trail page (one background job) or `bin/rails 'trails:save[id]'`. A
+trail's insights are the complete insights of the articles opened on it, the same set the
+Negative Space Lens reads.
+
+- **One insight at a time.** Each insight goes through the same registry as a single save, and
+  its writing score is recorded straight after it. Queueing one checker run per insight would
+  start many copies of the model at once.
+- **Same identity, same commits.** Every note keeps its own `save(insight)` and `score(insight)`
+  commits, so a bulk run and a single save leave the same history.
+- **A failure does not stop the run.** The summary counts how many insights saved and how many
+  had a failing destination.
+
+Not built: bulk save for a query result set or the whole library. At library size the InfraNodus
+destination needs batching first, because it reads the graph's statements once per insight.
+
 ## Deferrals
 
-- Bulk export (a trail, a query result set, the whole library) — the registry and identity scheme
-  are designed for it; not built in this round.
 - Git push to a remote.
 - Auto-suggesting `dkr_relations` from embeddings/InfraNodus at save time.
 - Browser-extension capture endpoint (unchanged from the parent spec's deferral).
