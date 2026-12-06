@@ -47,8 +47,8 @@ A fourth flow, specced in detail as the module spec **[insight-save](INSIGHT_SAV
 one Save action on an insight card fans out to every configured destination — a markdown note
 with ShurIQ-compatible front matter in the user's vault (the write is the publish when the
 folder is synced), an InfraNodus graph (create-or-update keyed by the insight's nanoid), and a
-local git commit in the vault repo. Destinations form a registry so more (clipboard, Turtle
-export, webhook) are additive. Bulk export (trail or library sets) is designed for but deferred.
+local git commit in the vault repo. Destinations form a registry; a webhook and a Turtle
+export have joined it. A trail saves all of its insights in one run.
 
 ## Trail capture: in-app search + reader (decided)
 
