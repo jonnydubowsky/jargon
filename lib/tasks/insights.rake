@@ -14,6 +14,10 @@ namespace :insights do
     insight = Insight.resolve_identifier(identifier)
     abort "Insight not found: #{identifier}" unless insight
 
+    # A rake process exits before a background job would run, so the writing
+    # score is recorded as soon as the save is done.
+    ActiveJob::Base.queue_adapter = :inline
+
     result = insight.save_to_account(
       only: keys.call(flag.call("--only") || ENV.fetch("ONLY", nil)),
       skip: keys.call(flag.call("--skip") || ENV.fetch("SKIP", nil))

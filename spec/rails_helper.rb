@@ -14,8 +14,8 @@ require "httpx/adapters/webmock"
 WebMock.disable_net_connect!
 
 # .env is loaded in the test environment too. Specs must never see the
-# developer's real save destinations.
-%w[JARGON_VAULT_PATH INFRANODUS_API_KEY].each { |key| ENV.delete(key) }
+# developer's real save destinations, and never run the real writing checker.
+%w[JARGON_VAULT_PATH INFRANODUS_API_KEY JEV_WRITING_SCORER_COMMAND].each { |key| ENV.delete(key) }
 
 # Requires supporting ruby files with custom matchers and macros, etc, in
 # spec/support/ and its subdirectories. Files matching `spec/**/*_spec.rb` are

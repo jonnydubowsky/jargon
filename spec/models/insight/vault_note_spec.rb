@@ -34,9 +34,7 @@ RSpec.describe Insight::VaultNote do
       expect(front_matter["tags"]).to include("insight", "entailment")
       expect(front_matter["created"]).to eq(insight.created_at.to_date)
       expect(front_matter["modified"]).to eq(Date.current)
-      expect(front_matter).to have_key("writing_score")
-      expect(front_matter["writing_score"]).to be_nil
-      expect(front_matter).not_to have_key("writing_score_source")
+      expect(front_matter).to include("writing_score" => nil, "writing_score_source" => nil)
       expect(front_matter).not_to have_key("dkr_relations")
       expect(front_matter).not_to have_key("sbpi_dimensions")
 
@@ -63,8 +61,8 @@ RSpec.describe Insight::VaultNote do
       path = File.join(dir, "Insights", "#{insight.slug}.md")
 
       enriched = File.read(path).sub(
-        "writing_score:\n",
-        "writing_score: 0.9\nwriting_score_source: jev-checker-modernbert-v1\n" \
+        "writing_score:\nwriting_score_source:\n",
+        "writing_score: 62.5\nwriting_score_source: jev-checker-modernbert-v1\n" \
         "dkr_relations:\n- to: \"[[Agentic UI]]\"\n  code: relatedTo\ntags:\n- insight\n- entailment\n- custom-tag\n"
       )
       File.write(path, enriched)
@@ -73,7 +71,7 @@ RSpec.describe Insight::VaultNote do
 
       expect(result).to be_written
       front_matter = front_matter_of(path)
-      expect(front_matter["writing_score"]).to eq(0.9)
+      expect(front_matter["writing_score"]).to eq(62.5)
       expect(front_matter["writing_score_source"]).to eq("jev-checker-modernbert-v1")
       expect(front_matter["dkr_relations"]).to eq([{ "to" => "[[Agentic UI]]", "code" => "relatedTo" }])
       expect(front_matter["tags"]).to include("insight", "entailment", "custom-tag")
@@ -94,55 +92,58 @@ RSpec.describe Insight::VaultNote do
   end
 
   describe "#record_writing_score" do
-    let(:scorer) do
-      score = Insight::WritingScore.new(value: 0.82, source: "jev-checker-modernbert-v1")
-      instance_double(Insight::WritingScorer::Stub, score:)
-    end
+    it "stores the checker's score with its source in the saved note" do
+      allow(JevWritingScorer).to receive(:call).and_return(62.5)
 
-    it "stores the score with its source in the saved note" do
       Dir.mktmpdir do |dir|
         described_class.new(insight, vault_path: dir).save
         path = File.join(dir, "Insights", "#{insight.slug}.md")
 
-        result = described_class.new(insight, vault_path: dir).record_writing_score(scorer:)
+        result = described_class.new(insight, vault_path: dir).record_writing_score
 
         expect(result).to be_scored
         expect(front_matter_of(path)).to include(
-          "writing_score" => 0.82,
+          "writing_score" => 62.5,
           "writing_score_source" => "jev-checker-modernbert-v1"
         )
       end
     end
 
     it "scores the insight's own text, not the quoted evidence" do
+      allow(JevWritingScorer).to receive(:call).and_return(62.5)
+
       Dir.mktmpdir do |dir|
         described_class.new(insight, vault_path: dir).save
 
-        described_class.new(insight, vault_path: dir).record_writing_score(scorer:)
+        described_class.new(insight, vault_path: dir).record_writing_score
 
-        expect(scorer).to have_received(:score).with("The main takeaway from the article.")
+        expect(JevWritingScorer).to have_received(:call).with("The main takeaway from the article.")
       end
     end
 
-    it "leaves the note untouched while the scorer is the stub" do
+    it "stores no score and no source when the checker gives none" do
       Dir.mktmpdir do |dir|
         described_class.new(insight, vault_path: dir).save
         path = File.join(dir, "Insights", "#{insight.slug}.md")
-        saved = File.read(path)
+        allow(JevWritingScorer).to receive(:call).and_return(62.5)
+        described_class.new(insight, vault_path: dir).record_writing_score
+        allow(JevWritingScorer).to receive(:call).and_return(nil)
 
         result = described_class.new(insight, vault_path: dir).record_writing_score
 
         expect(result).to be_unscored
-        expect(File.read(path)).to eq(saved)
+        expect(front_matter_of(path)).to include("writing_score" => nil, "writing_score_source" => nil)
       end
     end
 
     it "skips a note that has not been saved" do
+      allow(JevWritingScorer).to receive(:call)
+
       Dir.mktmpdir do |dir|
-        result = described_class.new(insight, vault_path: dir).record_writing_score(scorer:)
+        result = described_class.new(insight, vault_path: dir).record_writing_score
 
         expect(result).to be_skipped
-        expect(scorer).not_to have_received(:score)
+        expect(JevWritingScorer).not_to have_received(:call)
       end
     end
   end

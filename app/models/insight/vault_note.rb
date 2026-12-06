@@ -12,8 +12,8 @@ class Insight
   # from the existing file. The body is regenerated from the insight record,
   # which is the source of truth for content.
   #
-  # Saving never scores the writing. `writing_score` is written empty, and
-  # #record_writing_score fills it afterwards from the writing scorer.
+  # Saving never scores the writing. #record_writing_score fills
+  # `writing_score` and its source afterwards, from a background job.
   class VaultNote
     Result = Data.define(:status, :path, :detail) do
       def written? = status == :written
@@ -71,22 +71,22 @@ class Insight
       self.class.error_result("Vault save failed.")
     end
 
-    # Asks the scorer for a score on the insight's own text and stores it,
-    # with its source, in the saved note. A scorer with no score to give
-    # leaves the note exactly as it was.
-    def record_writing_score(scorer: WritingScorer.current)
+    # Scores the insight's own text with the Jev writing checker and stores
+    # the score with its source in the saved note. When the checker gives no
+    # score, both are stored empty, so a note never keeps a score for text it
+    # no longer contains.
+    def record_writing_score
       return skipped("Vault skipped (JARGON_VAULT_PATH not set).") if @vault_path.blank?
 
       path = destination
       return skipped("Writing score skipped (note not saved yet).") unless File.exist?(path)
 
-      score = scorer.score(body_markdown)
-      return Result.new(status: :unscored, path:, detail: "No writing score yet.") if score.nil?
+      score = JevWritingScorer.call(body_markdown)
+      recorded = { "writing_score" => score, "writing_score_source" => (JevWritingScorer::SOURCE if score) }
+      existing = read_existing(path)
+      File.write(path, to_markdown(existing: existing.merge(recorded))) unless existing.slice(*recorded.keys) == recorded
 
-      scored = read_existing(path).merge("writing_score" => score.value, "writing_score_source" => score.source)
-      File.write(path, to_markdown(existing: scored))
-
-      Result.new(status: :scored, path:, detail: "Writing score #{score.value} from #{score.source}.")
+      Result.new(status: score ? :scored : :unscored, path:, detail: score ? "Writing score recorded." : "No writing score.")
     rescue SystemCallError, ArgumentError, Psych::Exception => e
       Rails.logger.error("Insight::VaultNote writing score failed for #{@insight.nanoid}: #{e.class}: #{e.message}")
       self.class.error_result("Writing score could not be saved.")
@@ -156,12 +156,11 @@ class Insight
         "evidence_label" => self.class.evidence_label
       }.compact
 
-      # `writing_score` is always present and stays empty until a scorer
-      # fills it; its source sits beside it once there is one. The other
-      # preserved keys (dkr_relations, sbpi_dimensions, user additions) follow.
-      contract.merge("writing_score" => existing["writing_score"])
-              .merge(existing.slice("writing_score_source"))
-              .merge(existing.except(*OWNED_KEYS, "writing_score", "writing_score_source"))
+      # `writing_score` and its source are always present and stay empty
+      # until the checker fills them. The other preserved keys
+      # (dkr_relations, sbpi_dimensions, user additions) follow.
+      scoring = { "writing_score" => existing["writing_score"], "writing_score_source" => existing["writing_score_source"] }
+      contract.merge(scoring).merge(existing.except(*OWNED_KEYS, *scoring.keys))
     end
 
     def merged_tags(existing)

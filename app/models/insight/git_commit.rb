@@ -33,10 +33,13 @@ class Insight
       def error_result(detail) = Result.new(status: :error, path: nil, commit_sha: nil, detail:)
     end
 
-    def initialize(insight, vault_path: VaultNote.vault_path, folder: VaultNote.insights_folder)
+    # `verb` names what changed the note in the commit subject: a save, or a
+    # writing score recorded after one.
+    def initialize(insight, vault_path: VaultNote.vault_path, folder: VaultNote.insights_folder, verb: "save")
       @insight = insight
       @vault_path = vault_path
       @folder = folder
+      @verb = verb
     end
 
     def save
@@ -76,7 +79,7 @@ class Insight
       add_out, add_status = Open3.capture2e("git", "-C", root, "add", "--", relative)
       return command_failed("add", add_out) unless add_status.success?
 
-      message = "save(insight): #{@insight.title.to_s.squish.truncate(72)}"
+      message = "#{@verb}(insight): #{@insight.title.to_s.squish.truncate(72)}"
       commit_out, commit_status = Open3.capture2e("git", "-C", root, "commit", "-m", message, "--", relative)
       return command_failed("commit", commit_out) unless commit_status.success?
 

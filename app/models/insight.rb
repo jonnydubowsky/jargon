@@ -85,12 +85,25 @@ class Insight < ApplicationRecord
   # (docs/INSIGHT_SAVE_SPEC.md). With no arguments every configured
   # destination fires; `only:`/`skip:` narrow the set per save.
   def save_to_account(only: nil, skip: nil)
-    SaveDestinations.run(self, only:, skip:)
+    SaveDestinations.run(self, only:, skip:).tap { |result| score_writing_later(result) }
   end
 
-  # Fills `writing_score` on the saved vault note. Kept apart from saving:
-  # a save never scores.
-  def score_writing
-    VaultNote.new(self).record_writing_score
+  # Fills `writing_score` on the saved vault note from the Jev writing
+  # checker. Kept apart from saving: it runs in ScoreWritingJob after the save
+  # has returned, and it can neither block nor fail a save.
+  def score_writing(commit: false)
+    VaultNote.new(self).record_writing_score.tap do
+      GitCommit.new(self, verb: "score").save if commit
+    end
+  end
+
+  private
+
+  def score_writing_later(result)
+    return unless result.vault_written? && JevWritingScorer.configured?
+
+    ScoreWritingJob.perform_later(self, commit: result.git_recorded?)
+  rescue StandardError => e
+    Rails.logger.warn("Insight writing score not queued for #{nanoid}: #{e.class}")
   end
 end
