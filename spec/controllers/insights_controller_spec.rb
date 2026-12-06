@@ -22,7 +22,8 @@ RSpec.describe InsightsController do
 
         expect(response).to redirect_to(insight_path(insight))
         expect(flash[:notice]).to include("Saved markdown note")
-        expect(File.read(File.join(dir, "Insights", "#{insight.slug}.md"))).to include("id: #{insight.nanoid}")
+        note = File.read(File.join(dir, "Insights", "#{insight.slug}.md"))
+        expect(YAML.safe_load(note.split(/^---\s*$/)[1], permitted_classes: [Date])["id"]).to eq(insight.nanoid)
       end
     end
 

@@ -8,9 +8,14 @@ require_relative "../config/environment"
 abort("The Rails environment is running in production mode!") if Rails.env.production?
 require "rspec/rails"
 require "webmock/rspec"
+require "httpx/adapters/webmock"
 
 # Block all network connections in tests
 WebMock.disable_net_connect!
+
+# .env is loaded in the test environment too. Specs must never see the
+# developer's real save destinations.
+%w[JARGON_VAULT_PATH INFRANODUS_API_KEY].each { |key| ENV.delete(key) }
 
 # Requires supporting ruby files with custom matchers and macros, etc, in
 # spec/support/ and its subdirectories. Files matching `spec/**/*_spec.rb` are

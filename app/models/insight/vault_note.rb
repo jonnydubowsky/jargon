@@ -118,8 +118,8 @@ class Insight
       contract = {
         "type" => "insight",
         "id" => @insight.nanoid,
-        "created" => (@insight.created_at&.to_date || Date.current).iso8601,
-        "modified" => Date.current.iso8601,
+        "created" => @insight.created_at&.to_date || Date.current,
+        "modified" => Date.current,
         "status" => existing["status"].presence_in(VALID_STATUSES) || "active",
         "origin" => "entailment",
         "tags" => merged_tags(existing),

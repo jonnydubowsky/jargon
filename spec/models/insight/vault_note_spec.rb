@@ -32,8 +32,8 @@ RSpec.describe Insight::VaultNote do
         "source_title" => "Example Article"
       )
       expect(front_matter["tags"]).to include("insight", "entailment")
-      expect(front_matter["created"].to_s).to match(/\A\d{4}-\d{2}-\d{2}\z/)
-      expect(front_matter["modified"].to_s).to match(/\A\d{4}-\d{2}-\d{2}\z/)
+      expect(front_matter["created"]).to eq(insight.created_at.to_date)
+      expect(front_matter["modified"]).to eq(Date.current)
       expect(front_matter).not_to have_key("writing_score")
       expect(front_matter).not_to have_key("dkr_relations")
       expect(front_matter).not_to have_key("sbpi_dimensions")
@@ -41,6 +41,17 @@ RSpec.describe Insight::VaultNote do
       expect(content).to include("The main takeaway from the article.")
       expect(content).to include("## Evidence")
       expect(content).to include("Original text from the source.")
+    end
+  end
+
+  it "writes dates as bare YAML dates so Bases reads them as dates, not text" do
+    Dir.mktmpdir do |dir|
+      described_class.new(insight, vault_path: dir).save
+
+      content = File.read(File.join(dir, "Insights", "#{insight.slug}.md"))
+
+      expect(content).to match(/^created: \d{4}-\d{2}-\d{2}$/)
+      expect(content).to match(/^modified: \d{4}-\d{2}-\d{2}$/)
     end
   end
 
@@ -62,7 +73,7 @@ RSpec.describe Insight::VaultNote do
       expect(front_matter["writing_score"]).to eq(0.9)
       expect(front_matter["dkr_relations"]).to eq([{ "to" => "[[Agentic UI]]", "code" => "relatedTo" }])
       expect(front_matter["tags"]).to include("insight", "entailment", "custom-tag")
-      expect(front_matter["created"].to_s).to eq(insight.created_at.to_date.iso8601)
+      expect(front_matter["created"]).to eq(insight.created_at.to_date)
     end
   end
 

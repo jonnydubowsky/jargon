@@ -17,6 +17,8 @@ RSpec.describe IngestArticleJob do
         "results" => [{ "text" => article_text, "image" => "https://example.com/image.jpg" }]
       }
     )
+    stub_request(:head, "https://example.com/image.jpg")
+      .to_return(status: 200, headers: { "content-type" => "image/jpeg" })
 
     # Set up chat responses based on schema
     chat = stub_llm_chat
