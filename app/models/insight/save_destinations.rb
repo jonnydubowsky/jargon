@@ -7,13 +7,14 @@ class Insight
   # a class responding to .key, .label, .configured?, and #save (returning a
   # Result with #status and #detail), registered in DESTINATIONS.
   #
-  # Order matters: GitCommit commits the file VaultNote writes, so vault
-  # comes before git.
+  # Order matters: GitCommit commits the file VaultNote writes, and
+  # WebhookPost sends it, so vault comes first.
   module SaveDestinations
     DESTINATIONS = [
       VaultNote,
       InfranodusNote,
-      GitCommit
+      GitCommit,
+      WebhookPost
     ].freeze
 
     module_function

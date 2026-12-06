@@ -52,11 +52,19 @@ After the vault write, a **local commit per save** in the vault's git repository
 sync flow. When the vault is not a git repo (or git identity is unset), the destination reports
 `:skipped` and everything else still succeeds.
 
-### 4. More destinations (extension point, designed not built)
+### 4. Webhook
 
-The registry is the point. Candidates, in rough priority: clipboard copy of the markdown;
-Turtle/RDF export of the projection below; webhook POST of note + front matter JSON; email. Each
-is additive — a new class plus a config line, no changes to existing destinations.
+Posts one JSON object to `JARGON_SAVE_WEBHOOK_URL`: the insight's `id`, `slug`, and `title`, the
+note's `front_matter`, and its full `markdown`. It sends the saved note when there is one, so keys
+other systems added (a writing score, relations) travel with it. The URL may carry a token, so
+reports and logs name the receiving host only. A rejected or unreachable webhook reports
+`:error` without affecting the other destinations.
+
+### 5. More destinations (extension point)
+
+The registry is the point. Not built yet: clipboard copy of the markdown, Turtle/RDF export of
+the projection below, and email. Each is additive: a new class plus a config line, no changes to
+existing destinations.
 
 ## Front matter contract (`type: insight`)
 
@@ -156,5 +164,6 @@ named by `JEV_WRITING_SCORER_COMMAND`, pipes it the insight's own text as markdo
   stored), Obsidian Sync or any sync mechanism itself.
 - **Depends on:** `InfranodusClient` (extended in place), the insight's `slug`/`nanoid`
   identity, env-based configuration (`JARGON_VAULT_PATH`, `JARGON_VAULT_INSIGHTS_FOLDER`,
-  `INFRANODUS_API_KEY`, `INFRANODUS_GRAPH_NAME`, `JEV_WRITING_SCORER_COMMAND`). Secrets stay in `.env`, never logged or
+  `INFRANODUS_API_KEY`, `INFRANODUS_GRAPH_NAME`, `JEV_WRITING_SCORER_COMMAND`,
+  `JARGON_SAVE_WEBHOOK_URL`). Secrets stay in `.env`, never logged or
   committed.

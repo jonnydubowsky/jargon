@@ -92,8 +92,19 @@ class Insight
       self.class.error_result("Writing score could not be saved.")
     end
 
+    # The note as other destinations should send it: the saved file when
+    # there is one, so keys other systems added travel with it, and a fresh
+    # rendering otherwise.
+    def markdown
+      saved_path ? File.read(saved_path) : to_markdown
+    end
+
+    def front_matter
+      contract_front_matter(saved_path ? read_existing(saved_path) : {})
+    end
+
     def to_markdown(existing: {})
-      fm = front_matter(existing)
+      fm = contract_front_matter(existing)
       body = [body_markdown, evidence_section].compact_blank.join("\n\n")
 
       <<~MARKDOWN
@@ -140,7 +151,14 @@ class Insight
       YAML.safe_load(match[1], permitted_classes: [Date, Time], aliases: false) || {}
     end
 
-    def front_matter(existing)
+    def saved_path
+      return if @vault_path.blank?
+
+      path = destination
+      path if File.exist?(path)
+    end
+
+    def contract_front_matter(existing)
       contract = {
         "type" => "insight",
         "id" => @insight.nanoid,
