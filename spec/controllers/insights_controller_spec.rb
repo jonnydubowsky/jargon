@@ -3,6 +3,52 @@
 require "rails_helper"
 
 RSpec.describe InsightsController do
+  describe "POST #save" do
+    before do
+      # An explicit destinations param bypasses configured?, so the client
+      # itself must be inert: HTTPX is not covered by WebMock here.
+      allow(InfranodusClient).to receive(:new).and_return(instance_double(InfranodusClient, configured?: false))
+      allow(Insight::InfranodusNote).to receive(:configured?).and_return(false)
+      allow(Insight::GitCommit).to receive(:configured?).and_return(false)
+    end
+
+    it "writes the vault note and redirects with a notice" do
+      insight = create(:insight, title: "Key Insight")
+
+      Dir.mktmpdir do |dir|
+        allow(Insight::VaultNote).to receive(:vault_path).and_return(dir)
+
+        post :save, params: { id: insight.slug }
+
+        expect(response).to redirect_to(insight_path(insight))
+        expect(flash[:notice]).to include("Saved markdown note")
+        expect(File.read(File.join(dir, "Insights", "#{insight.slug}.md"))).to include("id: #{insight.nanoid}")
+      end
+    end
+
+    it "treats the destinations param as authoritative for per-save toggles" do
+      insight = create(:insight, title: "Key Insight")
+
+      Dir.mktmpdir do |dir|
+        allow(Insight::VaultNote).to receive(:vault_path).and_return(dir)
+
+        post :save, params: { id: insight.slug, destinations: ["infranodus"] }
+
+        expect(File.exist?(File.join(dir, "Insights", "#{insight.slug}.md"))).to be(false)
+      end
+    end
+
+    it "guides rather than fails when no destination is configured" do
+      insight = create(:insight)
+      allow(Insight::VaultNote).to receive(:configured?).and_return(false)
+
+      post :save, params: { id: insight.slug }
+
+      expect(response).to redirect_to(insight_path(insight))
+      expect(flash[:alert]).to include("JARGON_VAULT_PATH")
+    end
+  end
+
   describe "GET #show" do
     it "loads insight page without N+1 queries" do
       article = create(:article)

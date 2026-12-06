@@ -80,4 +80,11 @@ class Insight < ApplicationRecord
   def broadcast_to_parents
     article&.broadcast_self
   end
+
+  # Fans out one save through the destination registry
+  # (docs/INSIGHT_SAVE_SPEC.md). With no arguments every configured
+  # destination fires; `only:`/`skip:` narrow the set per save.
+  def save_to_account(only: nil, skip: nil)
+    SaveDestinations.run(self, only:, skip:)
+  end
 end

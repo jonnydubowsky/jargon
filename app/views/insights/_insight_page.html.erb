@@ -26,6 +26,8 @@
 
   <h1 class="text-3xl font-bold text-heading"><%= insight.title %></h1>
 
+  <%= render "insights/save", insight: insight %>
+
   <% if insight.body.present? %>
     <p class="text-lg text-body leading-relaxed"><%= render_content(insight.body, current_item: insight) %></p>
   <% end %>

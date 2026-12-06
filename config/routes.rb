@@ -20,7 +20,11 @@ Rails.application.routes.draw do
   get "negative-space", to: "negative_space#index", as: :negative_space
   get "autocomplete", to: "autocomplete#index"
   resources :articles, only: [:show]
-  resources :insights, only: [:show]
+  resources :insights, only: [:show] do
+    member do
+      post :save
+    end
+  end
   resources :searches, only: %i[show update]
   resources :queries, only: [:create]
 end
