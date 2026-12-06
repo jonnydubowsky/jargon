@@ -50,7 +50,7 @@ class SearchJob < ApplicationJob
     LLM.chat
        .with_schema(SelectedArticlesSchema)
        .ask(prompt)
-       .content["articles"] || []
+       .parsed["articles"] || []
   end
 
   def format_source_for_prompt(source)

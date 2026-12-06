@@ -4,7 +4,7 @@ class Article
   class SamenessCheck
     TITLE_SIMILARITY_THRESHOLD = 0.7
 
-    class Schema < RubyLLM::Schema
+    class Schema < Schematist::Schema
       boolean :same_article,
               description: "True if these are the SAME underlying work (same paper, essay, news story) " \
                            "possibly from different sources. False if merely similar topics."
@@ -47,7 +47,7 @@ class Article
       PROMPT
 
       response = LLM.chat.with_schema(Schema).ask(prompt)
-      response.content["same_article"] == true
+      response.parsed["same_article"] == true
     rescue StandardError => e
       Rails.logger.error("LLM article comparison failed: #{e.message}")
       false

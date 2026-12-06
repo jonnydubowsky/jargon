@@ -90,7 +90,6 @@ RSpec.describe Article::SamenessCheck do
   private
 
   def stub_llm_response(content)
-    allow(LLM).to receive_message_chain(:chat, :with_schema, :ask)
-      .and_return(double(content:))
+    stub_llm_chat(default: content)
   end
 end

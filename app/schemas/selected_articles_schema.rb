@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class SelectedArticlesSchema < RubyLLM::Schema
+class SelectedArticlesSchema < Schematist::Schema
   array :articles do
     object do
       string :title, description: "Title of the selected article"

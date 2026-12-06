@@ -81,7 +81,7 @@ class SummarizeSearchJob < ApplicationJob
        .with_instructions(INSTRUCTIONS)
        .with_schema(SummarizeSearchSchema)
        .ask(content)
-       .content
+       .parsed
   end
 
   def create_followup_searches(search, queries)

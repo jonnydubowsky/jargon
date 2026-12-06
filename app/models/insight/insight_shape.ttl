@@ -1,0 +1,38 @@
+# SHACL shape for a saved insight, as Insight::TurtleFile writes it.
+# Contract: docs/INSIGHT_SAVE_SPEC.md, "Front matter contract" and "RDF-star / SHACL integration".
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix shuriq: <https://shuriq.com/ns/> .
+
+shuriq:InsightShape a sh:NodeShape ;
+    sh:targetClass shuriq:Insight ;
+    sh:property [ sh:path shuriq:id ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:message "An insight has exactly one id." ] ;
+    sh:property [ sh:path shuriq:title ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path shuriq:created ; sh:datatype xsd:date ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path shuriq:modified ; sh:datatype xsd:date ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path shuriq:status ; sh:in ( "active" "archive" "reference" ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path shuriq:origin ; sh:hasValue "entailment" ; sh:maxCount 1 ] ;
+    sh:property [ sh:path shuriq:tag ; sh:datatype xsd:string ; sh:hasValue "insight" ] ;
+    sh:property [ sh:path shuriq:tag ; sh:hasValue "entailment" ] ;
+    sh:property [ sh:path shuriq:styleGuide ; sh:in ( "house-voice-canon" "google-developer" "asd-ste100" "none" ) ;
+                  sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path shuriq:reader ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path shuriq:evidenceLabel ;
+                  sh:in ( "PUBLIC-VERIFIED" "REPORTED" "COMPANY-ASSERTED" "DECK-ASSERTED" ) ;
+                  sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path shuriq:source ; sh:maxCount 1 ] ;
+    sh:property [ sh:path shuriq:sourceTitle ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+    sh:property [ sh:path shuriq:sbpiDimension ;
+                  sh:in ( "Content Strength" "Narrative Ownership" "Distribution Power" "Community Strength"
+                          "Monetization Infrastructure" ) ] ;
+    sh:property [ sh:path shuriq:writingScore ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 100 ;
+                  sh:maxCount 1 ] ;
+    sh:property [ sh:path shuriq:writingScoreSource ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+    sh:sparql [ sh:message "A writing score and its source are set together." ;
+                sh:select """SELECT $this WHERE {
+                    { $this <https://shuriq.com/ns/writingScore> ?score .
+                      FILTER NOT EXISTS { $this <https://shuriq.com/ns/writingScoreSource> ?source } }
+                    UNION
+                    { $this <https://shuriq.com/ns/writingScoreSource> ?source .
+                      FILTER NOT EXISTS { $this <https://shuriq.com/ns/writingScore> ?score } } }""" ] .

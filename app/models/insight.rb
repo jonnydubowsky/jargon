@@ -80,4 +80,38 @@ class Insight < ApplicationRecord
   def broadcast_to_parents
     article&.broadcast_self
   end
+
+  # Fans out one save through the destination registry
+  # (docs/INSIGHT_SAVE_SPEC.md). With no arguments every configured
+  # destination fires; `only:`/`skip:` narrow the set per save. The writing
+  # score follows in a background job, or straight after the save with
+  # `score: :now` where nothing waits on the caller (a rake task, a bulk run).
+  def save_to_account(only: nil, skip: nil, score: :later)
+    SaveDestinations.run(self, only:, skip:).tap { |result| score_after_save(result, score) }
+  end
+
+  # Fills `writing_score` on the saved vault note from the Jev writing
+  # checker. Kept apart from saving: it runs in ScoreWritingJob after the save
+  # has returned, and it can neither block nor fail a save.
+  def score_writing(commit: false)
+    VaultNote.new(self).record_writing_score.tap do
+      TurtleFile.new(self).refresh
+      GitCommit.new(self, verb: "score").save if commit
+    end
+  end
+
+  private
+
+  # Scoring can never fail the save it follows.
+  def score_after_save(result, mode)
+    return unless result.vault_written? && JevWritingScorer.configured?
+
+    if mode == :now
+      score_writing(commit: result.git_recorded?)
+    else
+      ScoreWritingJob.perform_later(self, commit: result.git_recorded?)
+    end
+  rescue StandardError => e
+    Rails.logger.warn("Insight writing score not recorded for #{nanoid}: #{e.class}")
+  end
 end

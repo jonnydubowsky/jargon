@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class InsightsSchema < RubyLLM::Schema
+class InsightsSchema < Schematist::Schema
   array :insights do
     object do
       string :title, description: "Short, memorable name for the insight (3-5 words)"

@@ -1,0 +1,26 @@
+<%# locals: (insight:) %>
+<div id="insight_save" class="space-y-1">
+  <% if flash[:notice].present? %>
+    <p class="text-sm text-muted"><%= flash[:notice] %></p>
+  <% elsif flash[:alert].present? %>
+    <p class="text-sm text-red-600 dark:text-red-400"><%= flash[:alert] %></p>
+  <% end %>
+
+  <%= form_with url: save_insight_path(insight), method: :post, class: "flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" do |form| %>
+    <span class="text-muted">Save to</span>
+    <% Insight::SaveDestinations.all.each do |destination| %>
+      <label class="inline-flex items-center gap-1 <%= "opacity-50" unless destination.configured? %>">
+        <%= check_box_tag "destinations[]", destination.key, destination.configured?, disabled: !destination.configured?, id: "save_#{destination.key}" %>
+        <%= destination.label %>
+      </label>
+    <% end %>
+    <%= form.submit "Save", class: "text-link cursor-pointer bg-transparent border-0 p-0 text-sm" %>
+  <% end %>
+
+  <%= tag.button type: "button",
+                 class: "text-link cursor-pointer bg-transparent border-0 p-0 text-sm",
+                 data: { controller: "clipboard", action: "clipboard#copy",
+                         clipboard_text_value: Insight::VaultNote.new(insight).markdown } do %>
+    <span data-clipboard-target="label">Copy markdown</span>
+  <% end %>
+</div>

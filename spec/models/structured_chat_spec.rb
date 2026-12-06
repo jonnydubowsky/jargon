@@ -11,58 +11,48 @@ RSpec.describe StructuredChat do
     { "insights" => "not an array" }
   end
 
-  let(:chat_double) { instance_double(RubyLLM::Chat) }
-
-  before do
-    allow(LLM).to receive(:chat).and_return(chat_double)
-    allow(chat_double).to receive(:with_schema).and_return(chat_double)
-    allow(chat_double).to receive(:with_instructions).and_return(chat_double)
-    allow(chat_double).to receive(:add_message).and_return(chat_double)
-  end
-
   describe "#ask" do
-    it "returns content when response is valid" do
-      allow(chat_double).to receive(:ask).and_return(
-        instance_double(RubyLLM::Message, content: valid_response)
-      )
+    it "returns the parsed content when the response is valid" do
+      stub_llm_chat(default: valid_response)
 
       result = described_class.new(InsightsSchema).ask("test")
 
       expect(result).to eq(valid_response)
     end
 
-    it "retries when response is invalid and succeeds" do
-      call_count = 0
-      allow(chat_double).to receive(:ask) do
-        call_count += 1
-        content = call_count == 1 ? invalid_response : valid_response
-        instance_double(RubyLLM::Message, content:)
-      end
+    it "retries with the validation error as feedback and succeeds" do
+      stub_llm_chat_sequence(invalid_response, valid_response)
+      structured_chat = described_class.new(InsightsSchema)
 
-      result = described_class.new(InsightsSchema).ask("test")
+      result = structured_chat.ask("test")
 
       expect(result).to eq(valid_response)
-      expect(call_count).to eq(2)
-      expect(chat_double).to have_received(:add_message).once
+      feedback = structured_chat.messages.select { |m| m.role == :user }.map(&:content)
+      expect(feedback).to include(a_string_including("did not match the required schema"))
     end
 
     it "raises ValidationError after max retries" do
-      allow(chat_double).to receive(:ask).and_return(
-        instance_double(RubyLLM::Message, content: invalid_response)
-      )
+      stub_llm_chat(default: invalid_response)
 
       expect { described_class.new(InsightsSchema).ask("test") }
         .to raise_error(StructuredChat::ValidationError)
     end
 
-    it "passes instructions to chat when provided" do
-      allow(chat_double).to receive(:ask).and_return(
-        instance_double(RubyLLM::Message, content: valid_response)
-      )
+    it "raises ValidationError when the reply is not JSON" do
+      stub_llm_chat(default: "I could not produce JSON for that.")
 
-      described_class.new(InsightsSchema, instructions: "Be helpful").ask("test")
+      expect { described_class.new(InsightsSchema).ask("test") }
+        .to raise_error(StructuredChat::ValidationError)
+    end
 
-      expect(chat_double).to have_received(:with_instructions).with("Be helpful")
+    it "sends the instructions as the system message when provided" do
+      stub_llm_chat(default: valid_response)
+      structured_chat = described_class.new(InsightsSchema, instructions: "Be helpful")
+
+      structured_chat.ask("test")
+
+      system_messages = structured_chat.messages.select { |m| m.role == :system }.map(&:content)
+      expect(system_messages).to eq(["Be helpful"])
     end
   end
 end

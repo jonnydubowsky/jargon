@@ -2,7 +2,7 @@
 
 class Article
   class ParentSynthesizer
-    class Schema < RubyLLM::Schema
+    class Schema < Schematist::Schema
       string :name, description: "Short, descriptive name for the cluster (3-6 words)"
       string :summary, description: "100-300 char summary. Use <strong> for 1-2 key terms. State the theme directly."
     end
@@ -26,8 +26,8 @@ class Article
                     .ask("#{PROMPT}\n\n#{context}")
 
       {
-        title: response.content["name"],
-        summary: response.content["summary"],
+        title: response.parsed["name"],
+        summary: response.parsed["summary"],
         image_url: @children.find { |a| a.image_url.present? }&.image_url
       }
     end

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class ContentEvaluationSchema < RubyLLM::Schema
+class ContentEvaluationSchema < Schematist::Schema
   string :content_type,
          description: "Content classification: full (complete article), partial (incomplete/timestamps/index), " \
                       "abstract (academic abstract with link to full text), video (YouTube/video page), " \

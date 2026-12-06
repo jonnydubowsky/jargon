@@ -2,7 +2,7 @@
 
 class Insight
   class ParentSynthesizer
-    class Schema < RubyLLM::Schema
+    class Schema < Schematist::Schema
       string :title, description: "The canonical insight as a concise title (5-10 words)"
       string :body, description: "Distilled insight (2-4 sentences). Use <strong> for emphasis. State directly."
       string :snippet, description: "Synthesized quote (1-2 sentences). May use <strong> and ellipses."
@@ -28,9 +28,9 @@ class Insight
                     .ask("#{PROMPT}\n\n#{context}")
 
       {
-        title: response.content["title"],
-        body: response.content["body"],
-        snippet: response.content["snippet"]
+        title: response.parsed["title"],
+        body: response.parsed["body"],
+        snippet: response.parsed["snippet"]
       }
     end
 

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class VideoMetadataSchema < RubyLLM::Schema
+class VideoMetadataSchema < Schematist::Schema
   string :title, description: "Clean video title - remove channel names, episode numbers, and promotional text"
   string :author,
          description: "The speaker, interviewee, or primary person featured (NOT the channel/host unless they are the subject). " \
