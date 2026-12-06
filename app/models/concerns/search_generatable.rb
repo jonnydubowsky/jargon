@@ -43,7 +43,7 @@ module SearchGeneratable
        .with_instructions(prompt)
        .with_schema(SearchQueriesSchema)
        .ask(context)
-       .content["queries"]
+       .parsed["queries"]
        .first(count)
   end
 

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class NegativeSpaceSchema < RubyLLM::Schema
+class NegativeSpaceSchema < Schematist::Schema
   array :gaps, description: "The most significant blind spots in the collection",
                min_items: 1,
                max_items: 5 do

@@ -60,7 +60,7 @@ Augment library results with fresh content from the web. Results are fetched via
 - **[Falcon](https://github.com/socketry/falcon)** - Async Ruby application server with fiber-based concurrency
 - **[async-job](https://github.com/socketry/async-job)** - Background job processing without a separate worker process
 - **[RubyLLM](https://github.com/contextco/ruby_llm)** - Unified interface to OpenAI, Anthropic, Gemini, and OpenRouter
-- **[ruby_llm-schema](https://github.com/schoblaska/ruby_llm-schema)** - Structured JSON output from LLMs via schema definitions
+- **[Schematist](https://github.com/crmne/schematist)** - Structured JSON output from LLMs via schema definitions (formerly ruby_llm-schema)
 - **[pgvector](https://github.com/pgvector/pgvector)** - Vector similarity search in PostgreSQL
 - **[Exa](https://exa.ai)** - Neural search API for finding related content
 - **[crawl4ai](https://github.com/unclecode/crawl4ai)** - Fallback web scraper with browser rendering

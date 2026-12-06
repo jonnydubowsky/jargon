@@ -12,14 +12,15 @@ class StructuredChat
     @chat = build_chat
   end
 
+  delegate :messages, to: :@chat
+
   def ask(message)
     (MAX_RETRIES + 1).times do |attempt|
-      response = @chat.ask(message)
-      content = response.content
+      content = @chat.ask(message).parsed
 
       validate!(content)
       return content
-    rescue JSON::Schema::ValidationError => e
+    rescue JSON::Schema::ValidationError, JSON::ParserError => e
       raise ValidationError, e.message if attempt >= MAX_RETRIES
 
       Rails.logger.warn("StructuredChat validation failed (attempt #{attempt + 1}): #{e.message}")
@@ -35,8 +36,13 @@ class StructuredChat
     chat
   end
 
+  # Schematist emits a JSON Schema 2020-12 document. The json-schema gem only
+  # knows drafts up to 6 and refuses the 2020-12 identifier, so it is dropped;
+  # the keywords these schemas use (type, properties, required, items,
+  # additionalProperties, and the length and range limits) mean the same in
+  # both.
   def validate!(content)
-    json_schema = @schema.new.to_json_schema[:schema]
+    json_schema = @schema.new.to_json_schema.except("$schema")
     JSON::Validator.validate!(json_schema, content)
   end
 

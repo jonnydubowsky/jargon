@@ -35,7 +35,7 @@ Jargon demonstrates that **Ruby on Rails** provides:
 **Key Features:**
 - Unified API for OpenAI, Anthropic, Gemini, Bedrock, OpenRouter, DeepSeek, Ollama
 - Native streaming support
-- Structured output via `RubyLLM::Schema`
+- Structured output via `Schematist::Schema`
 - Rails integration with Turbo Streams
 - Tool/function calling support
 - Vision, audio, PDF, and image support
@@ -50,7 +50,7 @@ RubyLLM.chat(provider: :openrouter)
 
 **Structured Output DSL:**
 ```ruby
-class InsightsSchema < RubyLLM::Schema
+class InsightsSchema < Schematist::Schema
   array :insights do
     object do
       string :title, description: "3-5 word name"

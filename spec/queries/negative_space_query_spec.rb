@@ -94,8 +94,7 @@ RSpec.describe NegativeSpaceQuery do
       trail = Trail.create!
       trail.record_opened!(article)
 
-      chat = stub_llm_chat
-      allow(chat).to receive(:ask).and_raise(StandardError, "boom")
+      stub_llm_chat_error(StandardError.new("boom"))
 
       result = described_class.new(trail:, detector:).call
 

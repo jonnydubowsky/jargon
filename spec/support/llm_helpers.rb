@@ -1,7 +1,14 @@
 # frozen_string_literal: true
 
+require "ruby_llm/test_helper"
+
+# Scripts what the model replies. Chats are real RubyLLM::Chat objects answered
+# by RubyLLM::TestHelper, so specs exercise the same response handling as
+# production (structured output arrives as JSON text and is read through
+# Message#parsed). Embeddings are not covered by the test helper and are
+# stubbed at the LLM boundary.
 module LLMHelpers
-  # Default responses that cover all common schemas
+  # Default reply that covers all common schemas
   DEFAULT_LLM_RESPONSE = {
     "queries" => [],
     "insights" => [],
@@ -12,39 +19,19 @@ module LLMHelpers
     "snippet" => "Default snippet"
   }.freeze
 
+  # Every chat answers with the same reply.
   def stub_llm_chat(responses = {})
-    chat_double = instance_double(RubyLLM::Chat)
-
-    allow(LLM).to receive(:chat).and_return(chat_double)
-    allow(chat_double).to receive(:with_instructions).and_return(chat_double)
-    allow(chat_double).to receive(:with_schema).and_return(chat_double)
-    allow(chat_double).to receive(:with_model).and_return(chat_double)
-    allow(chat_double).to receive(:add_message).and_return(chat_double)
-
-    response_content = responses.key?(:default) ? responses[:default] : DEFAULT_LLM_RESPONSE
-    allow(chat_double).to receive(:ask) do |_text|
-      instance_double(RubyLLM::Message, content: response_content)
-    end
-
-    chat_double
+    stub_replies(llm_reply(responses.key?(:default) ? responses[:default] : DEFAULT_LLM_RESPONSE))
   end
 
+  # Chats answer with each reply in order; the last one repeats.
   def stub_llm_chat_sequence(*responses)
-    chat_double = instance_double(RubyLLM::Chat)
+    stub_replies(*responses.map { |response| llm_reply(response) })
+  end
 
-    allow(LLM).to receive(:chat).and_return(chat_double)
-    allow(chat_double).to receive(:with_instructions).and_return(chat_double)
-    allow(chat_double).to receive(:with_schema).and_return(chat_double)
-    allow(chat_double).to receive(:with_model).and_return(chat_double)
-    allow(chat_double).to receive(:add_message).and_return(chat_double)
-
-    response_queue = responses.dup
-    allow(chat_double).to receive(:ask) do |_text|
-      content = response_queue.shift || responses.last
-      instance_double(RubyLLM::Message, content:)
-    end
-
-    chat_double
+  # Every chat request fails with the given error.
+  def stub_llm_chat_error(error)
+    stub_replies(error)
   end
 
   def stub_llm_embed(vectors = nil)
@@ -58,8 +45,15 @@ module LLMHelpers
     stub_llm_chat
     stub_llm_embed
   end
+
+  private
+
+  def llm_reply(response)
+    response.is_a?(String) ? response : response.to_json
+  end
 end
 
 RSpec.configure do |config|
+  config.include RubyLLM::TestHelper
   config.include LLMHelpers
 end
