@@ -79,10 +79,35 @@ so Bases infers the right column types (dates as `YYYY-MM-DD`, lists as YAML lis
 | `evidence_label` | `PUBLIC-VERIFIED \| REPORTED \| COMPANY-ASSERTED \| DECK-ASSERTED` | yes | evidence trail (CLM→EVD→SRC walks) |
 | `dkr_relations` | list of `{to, code, note}`; `code` from the closed 10-code vocabulary | optional | OKF/DKR typed edges; RDF-star projection |
 | `sbpi_dimensions` | list, subset of the five permitted SBPI dimensions | optional | SBPI conditional logic — which score an insight bears on |
-| `writing_score` | number 0–1 or null | optional | writing gate result, populated **later** by scoring, never at save time |
+| `writing_score` | number 0–1, or empty | yes, empty until scored | the Jev writing checker's result; see Writing score |
+| `writing_score_source` | string naming the scorer and version, e.g. `jev-checker-modernbert-v1` | with a score, never without one | which checker produced the score |
 
 Permitted `sbpi_dimensions` values: `Content Strength`, `Narrative Ownership`,
 `Distribution Power`, `Community Strength`, `Monetization Infrastructure`.
+
+## Writing score
+
+`writing_score` comes from the **Jev writing checker**: the ModernBERT-base ranking-loss encoder
+that runs in shadow mode in `projects/shur/jev-writing` (see `PHASE2.md` and `checker/shadow.py`
+there; its weights sit in `classifier/model/enc-shadow/` and on the Modal volume
+`jev-writing-runs`). It does not come from a general model and does not go through OpenRouter.
+
+- **A score is stored with its source.** `writing_score_source` names the scorer and its version,
+  so a score can always be traced to the checker that gave it and re-scored when the checker
+  changes. A note never carries a source without a score.
+- **Saving never scores.** A save writes `writing_score` empty. `Insight#score_writing` fills it
+  afterwards, on the insight's own text; the quoted Evidence section is the source's writing and
+  is not scored.
+- **The scorer is a stub today.** `Insight::WritingScorer.current` answers with no score, calls no
+  model, and loads no weights, so every note's score stays empty. The checker plugs in behind the
+  same `score(text)` contract.
+- **Any general LLM judge needs approval first.** If one is ever added, it must come from a
+  different model family than the one that wrote the text, and it is calibrated against Jonny's
+  own edits. Ask before adding one.
+
+Open, to settle before the checker goes live: the checker scores one sentence at a time and
+reports the probability that an editor would send the sentence back, where higher is worse.
+How those become one 0–1 number for a note, and which direction is "good", is not decided.
 
 ## RDF-star / SHACL integration
 
@@ -115,7 +140,8 @@ Permitted `sbpi_dimensions` values: `Content Strength`, `Narrative Ownership`,
   are designed for it; not built in this round.
 - Git push to a remote.
 - Auto-suggesting `dkr_relations` from embeddings/InfraNodus at save time.
-- Computing `writing_score` during save (the writing gate owns that).
+- Wiring the Jev writing checker in behind the scorer stub, and committing a recorded score to
+  the vault repository (today only a save commits).
 - Browser-extension capture endpoint (unchanged from the parent spec's deferral).
 
 ## Boundary
@@ -124,7 +150,8 @@ Permitted `sbpi_dimensions` values: `Content Strength`, `Narrative Ownership`,
   InfraNodus create-or-update, git commit, CLI + UI entry points.
 - **Does not own:** insight creation or distillation (ingest pipeline), the vault's schema
   registry (this spec proposes one new type into it), OKF export machinery, SHACL engine, the
-  writing gate that fills `writing_score`, Obsidian Sync or any sync mechanism itself.
+  Jev writing checker itself (this spec owns only the scorer contract and where its score is
+  stored), Obsidian Sync or any sync mechanism itself.
 - **Depends on:** `InfranodusClient` (extended in place), the insight's `slug`/`nanoid`
   identity, env-based configuration (`JARGON_VAULT_PATH`, `JARGON_VAULT_INSIGHTS_FOLDER`,
   `INFRANODUS_API_KEY`, `INFRANODUS_GRAPH_NAME`). Secrets stay in `.env`, never logged or

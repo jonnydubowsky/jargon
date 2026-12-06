@@ -87,4 +87,10 @@ class Insight < ApplicationRecord
   def save_to_account(only: nil, skip: nil)
     SaveDestinations.run(self, only:, skip:)
   end
+
+  # Fills `writing_score` on the saved vault note. Kept apart from saving:
+  # a save never scores.
+  def score_writing
+    VaultNote.new(self).record_writing_score
+  end
 end
