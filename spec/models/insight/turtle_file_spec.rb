@@ -21,6 +21,7 @@ RSpec.describe Insight::TurtleFile do
       expect(result).to be_written
       expect(turtle).to include("@prefix shuriq: <https://shuriq.com/ns/> .")
       expect(turtle).to include("#{subject_iri} a shuriq:Insight")
+      expect(turtle).to include(%(shuriq:title "Key Insight"))
       expect(turtle).to include(%(shuriq:id "#{insight.nanoid}"))
       expect(turtle).to include(%(shuriq:created "#{insight.created_at.to_date.iso8601}"^^xsd:date))
       expect(turtle).to include(%(shuriq:status "active"))

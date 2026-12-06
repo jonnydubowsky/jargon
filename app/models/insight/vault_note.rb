@@ -28,7 +28,7 @@ class Insight
     # Keys this destination owns and refreshes on every save, in canonical
     # front-matter order. Everything else in an existing note is preserved.
     OWNED_KEYS = %w[
-      type id created modified status origin tags style_guide reader
+      type title id created modified status origin tags style_guide reader
       source source_title evidence_label
     ].freeze
 
@@ -162,6 +162,7 @@ class Insight
     def contract_front_matter(existing)
       contract = {
         "type" => "insight",
+        "title" => @insight.title.to_s.squish.presence,
         "id" => @insight.nanoid,
         "created" => @insight.created_at&.to_date || Date.current,
         "modified" => Date.current,

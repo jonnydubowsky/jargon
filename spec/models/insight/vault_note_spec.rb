@@ -22,6 +22,7 @@ RSpec.describe Insight::VaultNote do
 
       expect(front_matter).to include(
         "type" => "insight",
+        "title" => "Key Insight",
         "id" => insight.nanoid,
         "status" => "active",
         "origin" => "entailment",

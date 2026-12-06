@@ -88,6 +88,7 @@ so Bases infers the right column types (dates as `YYYY-MM-DD`, lists as YAML lis
 | Key | Shape | Required | Feeds |
 |---|---|---|---|
 | `type: insight` | const | yes | artifact registry, Bases routing |
+| `title` | the insight's title | yes | Bases title column; the filename is only the slug |
 | `id` | insight nanoid | yes | identity across all destinations |
 | `created` / `modified` | `YYYY-MM-DD` | yes | base fields; `modified` bumps on re-save |
 | `status` | `active \| archive \| reference` | yes | base fields |
@@ -141,9 +142,10 @@ named by `JEV_WRITING_SCORER_COMMAND`, pipes it the insight's own text as markdo
   left out. `dkr_relations` become triples with the relation `code` as predicate, each annotated
   through an **RDF-star quoted triple** with its `note` and the note's `evidence_label`. This is
   what lets the OKF export consume saved insights without a special case.
-- **Unconfirmed against the ShurIQ ontology:** predicate names are the front-matter keys in
-  lowerCamelCase (`shuriq:evidenceLabel`), singular for list keys (`shuriq:tag`); and a relation's
-  target is `https://totem.shur.ai/concepts/{slug of the linked note}`.
+- **Names.** Predicates are the front-matter keys in lowerCamelCase (`shuriq:evidenceLabel`),
+  singular for list keys (`shuriq:tag`). A relation's target is
+  `https://totem.shur.ai/concepts/{slug of the linked note}`. Confirmed by Jonny on December 6,
+  2026.
 - **Closed relation vocabulary.** A relation whose code is not one of the ten is dropped from the
   export; no predicate is ever minted from a code.
 - **Internal-only keys.** The `dkr_*` family is internal-only; the OKF export projection must
